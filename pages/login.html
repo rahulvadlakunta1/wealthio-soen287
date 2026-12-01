@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Wealthio</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Wealthio</a>
+    <nav aria-label="Account"><a class="button small" href="/register">Create account</a></nav>
+  </header>
+
+  <main>
+    <section class="card auth-card" aria-labelledby="login-title">
+      <h1 id="login-title">Log in</h1>
+      <form id="login-form" data-endpoint="/api/login" novalidate>
+        <p class="form-message" role="alert"></p>
+        <div class="field">
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" required maxlength="254" aria-describedby="login-email-error">
+          <p class="field-error" id="login-email-error"></p>
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required maxlength="128" aria-describedby="login-password-error">
+          <p class="field-error" id="login-password-error"></p>
+        </div>
+        <button type="submit">Log in</button>
+      </form>
+      <p class="hint">New here? <a href="/register">Create an account</a></p>
+    </section>
+  </main>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/auth.js"></script>
+</body>
+</html>

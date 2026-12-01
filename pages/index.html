@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wealthio: see the date you become financially free</title>
+  <meta name="description" content="Enter what you save and spend, and see the year your investments could cover your life.">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Wealthio</a>
+    <nav aria-label="Account">
+      <a href="/login">Log in</a>
+      <a class="button small" href="/register">Create account</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>When could you stop working for money?</h1>
+      <p class="lead">Most money apps show where last month went. Wealthio shows where you're headed:
+        the year your investments could cover your spending, and what moves it.</p>
+    </section>
+
+    <section class="card" aria-labelledby="calc-title">
+      <h2 id="calc-title">Try it, no account needed</h2>
+      <form id="calculator" class="calc-grid" novalidate>
+        <div class="field">
+          <label for="calc-age">Your age</label>
+          <input id="calc-age" name="age" type="number" inputmode="numeric" min="16" max="100" step="1" value="25" aria-describedby="calc-age-error">
+          <p class="field-error" id="calc-age-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="calc-invested">Invested today ($)</label>
+          <input id="calc-invested" name="invested" type="number" inputmode="decimal" min="0" step="any" value="10000" aria-describedby="calc-invested-error">
+          <p class="field-error" id="calc-invested-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="calc-monthly">Invested each month ($)</label>
+          <input id="calc-monthly" name="monthly" type="number" inputmode="decimal" min="0" step="any" value="500" aria-describedby="calc-monthly-error">
+          <p class="field-error" id="calc-monthly-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="calc-return">Yearly return (%)</label>
+          <input id="calc-return" name="return" type="number" inputmode="decimal" min="-20" max="30" step="0.1" value="7" aria-describedby="calc-return-error">
+          <p class="field-error" id="calc-return-error" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="calc-spending">Monthly spending ($)</label>
+          <input id="calc-spending" name="spending" type="number" inputmode="decimal" min="0" step="any" value="3000" aria-describedby="calc-spending-error">
+          <p class="field-error" id="calc-spending-error" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <div class="results" aria-live="polite">
+        <div class="stat">
+          <p class="stat-label">You could be free at</p>
+          <p class="stat-value" id="calc-free-age">–</p>
+          <p class="stat-note" id="calc-free-note"></p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Your freedom number</p>
+          <p class="stat-value" id="calc-target">–</p>
+          <p class="stat-note">25 × a year of spending</p>
+        </div>
+      </div>
+
+      <figure class="chart">
+        <svg id="calc-chart" role="img" aria-labelledby="calc-chart-caption"></svg>
+        <figcaption id="calc-chart-caption">
+          <span class="key key-networth">Projected investments</span>
+          <span class="key key-target">Freedom number</span>
+        </figcaption>
+      </figure>
+      <p class="fineprint">Illustration only, not financial advice. Returns are not guaranteed.
+        Yearly returns compound as a true annual rate. Amounts are not adjusted for inflation.</p>
+    </section>
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">With a free account</h2>
+      <ul>
+        <li><strong>All your accounts in one place.</strong> Savings, investments, retirement, cash and debt.</li>
+        <li><strong>Your net worth today</strong> and where it's heading, year by year.</li>
+        <li><strong>A freedom date that updates as you type,</strong> so you can see what an extra $100 a month does.</li>
+      </ul>
+      <a class="button" href="/register">Create your free account</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Wealthio · SOEN 287 course project · Education only, not financial advice.</p>
+  </footer>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/projection.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/landing.js"></script>
+</body>
+</html>

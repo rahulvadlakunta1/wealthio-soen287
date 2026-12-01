@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your plan · Wealthio</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/dashboard">Wealthio</a>
+    <nav aria-label="Account">
+      <span class="user-name" id="user-name"></span>
+      <button type="button" class="secondary small" id="logout">Log out</button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="dash-head">
+      <h1>Your plan</h1>
+      <p class="preview-badge" id="preview-badge" hidden>Showing your unsaved changes</p>
+    </div>
+
+    <!-- Summary: recalculated in the browser whenever anything changes. -->
+    <section class="card" aria-labelledby="summary-title">
+      <h2 id="summary-title" class="visually-hidden">Summary</h2>
+      <div class="results summary" aria-live="polite">
+        <div class="stat">
+          <p class="stat-label">Net worth today</p>
+          <p class="stat-value" id="sum-networth">–</p>
+          <p class="stat-note">Everything you own minus debt</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Invested today</p>
+          <p class="stat-value" id="sum-invested">–</p>
+          <p class="stat-note">Savings, investments, retirement</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Freedom number</p>
+          <p class="stat-value" id="sum-target">–</p>
+          <p class="stat-note">25 × a year of spending</p>
+        </div>
+        <div class="stat">
+          <p class="stat-label">You could be free</p>
+          <p class="stat-value" id="sum-free">–</p>
+          <p class="stat-note" id="sum-free-note"></p>
+        </div>
+      </div>
+      <figure class="chart">
+        <svg id="dash-chart" role="img" aria-labelledby="dash-chart-caption"></svg>
+        <figcaption id="dash-chart-caption">
+          <span class="key key-networth">Net worth</span>
+          <span class="key key-invested">Invested</span>
+          <span class="key key-target">Freedom number</span>
+          <span class="key key-milestone">Milestone</span>
+        </figcaption>
+      </figure>
+      <h3 class="small-title">Milestones</h3>
+      <ol class="milestones" id="milestones" aria-live="polite"></ol>
+      <p class="fineprint">Illustration only, not financial advice. Returns are not guaranteed and compound as a true
+        annual rate. Cash and debt are counted at today's value and don't grow. Not adjusted for inflation.</p>
+    </section>
+
+    <div class="dash-grid">
+      <section class="card" aria-labelledby="profile-title">
+        <h2 id="profile-title">About you</h2>
+        <form id="profile-form" class="profile-form" novalidate>
+          <div class="field">
+            <label for="profile-age">Age</label>
+            <input id="profile-age" name="age" type="number" inputmode="numeric" min="16" max="100" step="1" aria-describedby="profile-age-error">
+            <p class="field-error" id="profile-age-error"></p>
+          </div>
+          <div class="field">
+            <label for="profile-spending">Monthly spending ($)</label>
+            <input id="profile-spending" name="monthly_spending" type="number" inputmode="decimal" min="0" step="any" aria-describedby="profile-spending-error">
+            <p class="field-error" id="profile-spending-error"></p>
+          </div>
+          <p class="hint full">Spending is rent, bills, food: everything except saving. It sets your freedom number.</p>
+          <div class="actions">
+            <button type="submit">Save</button>
+            <p class="status" id="profile-status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="income-title">
+        <h2 id="income-title">Your income</h2>
+        <ul class="income-list" id="income-list"></ul>
+        <p class="hint" id="income-empty">No income added yet.</p>
+
+        <form id="income-form" class="income-form" novalidate>
+          <p class="form-message" role="alert"></p>
+          <h3 id="income-form-title" class="small-title">Add income</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inc-name">Source</label>
+              <input id="inc-name" name="name" type="text" maxlength="60" placeholder="e.g. Salary" aria-describedby="inc-name-error">
+              <p class="field-error" id="inc-name-error"></p>
+            </div>
+            <div class="field">
+              <label for="inc-amount">Monthly, after tax ($)</label>
+              <input id="inc-amount" name="monthly_amount" type="number" inputmode="decimal" min="0" step="any" aria-describedby="inc-amount-error">
+              <p class="field-error" id="inc-amount-error"></p>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" id="inc-submit">Add income</button>
+            <button type="button" class="secondary" id="inc-cancel" hidden>Cancel</button>
+          </div>
+        </form>
+
+        <!-- Cash flow: total income minus spending, compared with what the
+             accounts are set to receive. Updated live. -->
+        <dl class="cashflow" aria-live="polite">
+          <div><dt>Total income</dt><dd id="cf-income">–</dd></div>
+          <div><dt>Left after spending</dt><dd id="cf-left">–</dd></div>
+          <div><dt>Savings rate</dt><dd id="cf-rate">–</dd></div>
+        </dl>
+        <p class="hint" id="cf-note"></p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="account-form-title">
+      <h2 id="account-form-title">Add an account</h2>
+      <form id="account-form" class="account-form" novalidate>
+        <p class="form-message" role="alert"></p>
+        <div class="field">
+          <label for="acc-name">Name</label>
+          <input id="acc-name" name="name" type="text" maxlength="60" placeholder="e.g. TFSA" aria-describedby="acc-name-error">
+          <p class="field-error" id="acc-name-error"></p>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="acc-type">Type</label>
+            <select id="acc-type" name="type" aria-describedby="acc-type-error">
+              <option value="investment">Investments</option>
+              <option value="retirement">Retirement</option>
+              <option value="savings">Savings</option>
+              <option value="cash">Cash / chequing</option>
+              <option value="debt">Debt</option>
+            </select>
+            <p class="field-error" id="acc-type-error"></p>
+          </div>
+          <div class="field">
+            <label for="acc-balance" id="acc-balance-label">Balance ($)</label>
+            <input id="acc-balance" name="balance" type="number" inputmode="decimal" min="0" step="any" aria-describedby="acc-balance-error">
+            <p class="field-error" id="acc-balance-error"></p>
+          </div>
+          <div class="field">
+            <label for="acc-monthly">Added each month ($)</label>
+            <input id="acc-monthly" name="monthly_contribution" type="number" inputmode="decimal" min="0" step="any" value="0" aria-describedby="acc-monthly-error">
+            <p class="field-error" id="acc-monthly-error"></p>
+          </div>
+          <div class="field">
+            <label for="acc-return">Yearly return (%)</label>
+            <input id="acc-return" name="annual_return" type="number" inputmode="decimal" min="-20" max="30" step="0.1" value="7" aria-describedby="acc-return-error">
+            <p class="field-error" id="acc-return-error"></p>
+          </div>
+        </div>
+        <p class="hint" id="acc-flat-hint" hidden>Cash and debt are counted at face value and don't grow.</p>
+        <div class="actions">
+          <button type="submit" id="acc-submit">Add account</button>
+          <button type="button" class="secondary" id="acc-cancel" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="accounts-title">
+      <h2 id="accounts-title">Your accounts</h2>
+      <div class="toolbar">
+        <div class="field">
+          <label for="filter-search">Search by name</label>
+          <input id="filter-search" type="search" placeholder="Search">
+        </div>
+        <div class="field">
+          <label for="filter-type">Show</label>
+          <select id="filter-type">
+            <option value="">All types</option>
+            <option value="investment">Investments</option>
+            <option value="retirement">Retirement</option>
+            <option value="savings">Savings</option>
+            <option value="cash">Cash / chequing</option>
+            <option value="debt">Debt</option>
+          </select>
+        </div>
+      </div>
+      <table class="accounts-table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="num">Balance</th>
+            <th scope="col" class="num">Each month</th>
+            <th scope="col" class="num">Return</th>
+            <th scope="col" class="num"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="accounts-body"></tbody>
+        <tfoot>
+          <tr>
+            <td id="filtered-count" colspan="2"></td>
+            <td class="num" id="filtered-total" data-label="Total"></td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+      <p class="empty" id="accounts-empty" hidden></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Wealthio · SOEN 287 course project · Education only, not financial advice.</p>
+  </footer>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/projection.js"></script>
+  <script src="/static/js/chart.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
