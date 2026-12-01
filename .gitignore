@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets: never commit these
+.env
+
+# Runtime data: users, accounts live here, not in Git
+data/*.json
+data/*.tmp
+
+.DS_Store
