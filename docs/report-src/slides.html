@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wealthio: demo slides</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #e9eef0; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.55in 0.7in; background: #0d1012; position: relative;
+           break-after: page; overflow: hidden; }
+  .slide:last-child { break-after: auto; }
+  .kicker { color: #5fcf9b; font-weight: 700; font-size: 15pt; letter-spacing: 0.5px; text-transform: uppercase; }
+  h1 { font-size: 40pt; margin: 6px 0 14px; line-height: 1.08; letter-spacing: -0.5px; }
+  h1 em { font-style: normal; color: #5fcf9b; }
+  p, li { font-size: 17pt; line-height: 1.4; color: #c9d2d6; }
+  ul { margin: 0; padding-left: 24px; }
+  li { margin-bottom: 8px; }
+  b { color: #fff; }
+  code { font: 14pt Menlo, monospace; color: #e9eef0; background: #1c2226; padding: 1px 6px; border-radius: 5px; }
+  .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 0.5in; align-items: start; }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid #2a3236; }
+  .foot { position: absolute; left: 0.7in; right: 0.7in; bottom: 0.35in; font-size: 11pt; color: #7d888d;
+          display: flex; justify-content: space-between; }
+  .boxes { display: flex; gap: 0.22in; align-items: stretch; margin-top: 0.15in; }
+  .box { flex: 1; background: #161b1e; border: 1px solid #2a3236; border-radius: 12px; padding: 14px 16px; }
+  .box h3 { margin: 0 0 8px; font-size: 18pt; color: #fff; }
+  .box p { font-size: 13.5pt; margin: 0 0 6px; }
+  .arrow { align-self: center; font-size: 26pt; color: #5fcf9b; }
+  .step { font-size: 13.5pt; color: #c9d2d6; margin: 0.25in 0 0; line-height: 1.5; }
+  .bad { color: #ff8a80; font-weight: 700; }
+  .ok { color: #5fcf9b; font-weight: 700; }
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45in; }
+  .card { background: #161b1e; border: 1px solid #2a3236; border-radius: 12px; padding: 16px 20px; }
+  .card p, .card li { font-size: 15pt; }
+  .card h3 { margin: 0 0 8px; font-size: 18pt; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <div class="grid">
+    <div>
+      <div class="kicker">The product</div>
+      <h1>Wealthio: see the date you become <em>financially free</em></h1>
+      <p>Money apps describe last month. Wealthio looks forward, for people in their twenties who've started saving but
+         can't see where it leads.</p>
+      <ul>
+        <li><b>Public calculator</b>, no login: your freedom date in seconds</li>
+        <li><b>Your plan:</b> accounts + income (full CRUD), net worth, milestones and freedom date that move <b>as you type</b></li>
+        <li><b>Honest maths:</b> true CAGR, <code>(1+r)^(1/12) − 1</code>, not <code>r/12</code></li>
+      </ul>
+    </div>
+    <img class="shot" src="dashboard.jpg" alt="Wealthio dashboard">
+  </div>
+  <div class="foot"><span>SOEN 287 · Fall 2026 · Rahul Vadlakunta</span><span>1 / 3</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h1>Three layers, one rule: <em>never trust the request</em></h1>
+  <div class="boxes">
+    <div class="box">
+      <h3>Browser</h3>
+      <p>Semantic HTML, responsive CSS, plain JS</p>
+      <p><code>projection.js</code> does all the maths, so the chart updates on every keystroke</p>
+      <p>User text goes in with <code>textContent</code> only</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h3>Flask <code>app.py</code></h3>
+      <p>1. CSRF check (JSON + same origin)</p>
+      <p>2. Login check: signed cookie + session version</p>
+      <p>3. <code>validation.py</code> on every body</p>
+      <p>4. Filter by the session's <code>user_id</code></p>
+      <p>CSP and security headers on every response</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="box">
+      <h3>JSON files</h3>
+      <p><code>users.json</code><br><code>accounts.json</code><br><code>incomes.json</code></p>
+      <p><code>storage.py</code>: a lock per file + atomic replace</p>
+    </div>
+  </div>
+  <p class="step">Tested with 27 server tests + 14 maths tests: auth, CRUD, <b>user B can't touch user A's data</b>,
+     garbage input never crashes, CSRF, headers, rate limits.</p>
+  <div class="foot"><span>SOEN 287 · Fall 2026 · Rahul Vadlakunta</span><span>2 / 3</span></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Hardest problem</div>
+  <h1>Logging out didn't <em>really</em> log you out</h1>
+  <div class="col2">
+    <div class="card">
+      <h3>The bug</h3>
+      <p>Flask's session is a signed cookie that lives in the browser. <code>session.clear()</code> only empties
+         <b>this</b> browser's copy.</p>
+      <p>A copy taken earlier (shared computer, stolen laptop) still worked for 7 days.</p>
+      <p>Test: copy cookie → log out → reuse it → <span class="bad">200 OK</span></p>
+    </div>
+    <div class="card">
+      <h3>The fix</h3>
+      <p>Each user has a <code>session_version</code>; the cookie carries the version it was issued with.</p>
+      <p>Logout raises the version, and <code>current_user()</code> rejects any cookie whose version doesn't match.</p>
+      <p>Same test → <span class="ok">401</span>. Cost: logout ends every device's session.</p>
+    </div>
+  </div>
+  <p class="step">Also defended: IDOR (every update/delete needs the id <b>and</b> the owner to match), login timing
+     (dummy hash so unknown emails take as long as known ones), lost updates (file lock).</p>
+  <div class="foot"><span>SOEN 287 · Fall 2026 · Rahul Vadlakunta</span><span>3 / 3</span></div>
+</section>
+
+</body>
+</html>

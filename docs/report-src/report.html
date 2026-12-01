@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wealthio: SOEN 287 Project Report</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in; }
+  * { box-sizing: border-box; }
+  body { font: 10pt/1.42 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 22pt; margin: 0; color: #0b7a5a; letter-spacing: -0.3px; }
+  .sub { color: #555; margin: 2px 0 14px; font-size: 9.5pt; }
+  h2 { font-size: 13pt; color: #0b7a5a; margin: 16px 0 6px; padding-bottom: 3px; border-bottom: 1.5px solid #cfe7df; }
+  h3 { font-size: 10.5pt; margin: 10px 0 3px; }
+  p { margin: 0 0 6px; }
+  ul, ol { margin: 0 0 6px; padding-left: 18px; }
+  li { margin: 0 0 2px; }
+  code { font: 8.6pt/1.3 Menlo, Consolas, monospace; background: #f2f4f6; padding: 0 3px; border-radius: 3px; }
+  pre { font: 7.7pt/1.35 Menlo, Consolas, monospace; background: #f5f7f8; border: 1px solid #e3e7ea;
+        border-radius: 5px; padding: 6px 8px; margin: 4px 0 8px; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 9pt; }
+  th, td { border: 1px solid #d9dee2; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #eef6f3; }
+  .log { border: 1px solid #d9dee2; border-left: 4px solid #0b7a5a; border-radius: 4px; padding: 6px 9px; margin: 0 0 8px; break-inside: avoid; }
+  .log h3 { margin-top: 0; }
+  .lbl { font-weight: 700; }
+  .ok { color: #0b7a5a; font-weight: 700; }
+  .bad { color: #b42318; font-weight: 700; }
+  .note { font-size: 8.8pt; color: #555; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .avoid { break-inside: avoid; }
+  svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<h1>Wealthio</h1>
+<p class="sub">SOEN 287 Web Programming · Course project report · Fall 2026 · Rahul Vadlakunta (individual)<br>
+Code: GitHub repository, tag <code>final</code> · Stack: Python 3 + Flask, HTML5/CSS/vanilla JavaScript, JSON files</p>
+
+<h2>1. Overview</h2>
+<p><b>The product.</b> Most money apps describe last month. Wealthio looks forward: a user enters their accounts, income
+and monthly spending, and sees their net worth today, where it is heading year by year, when they would pass $100K,
+$250K, $500K and $1M, and the age at which their investments could cover their spending (the <b>freedom date</b>:
+the first month invested assets reach 25 × a year of spending).</p>
+<p><b>Intended users.</b> People roughly 20–35 who have started earning and saving but have no picture of where it
+leads.</p>
+<p><b>Main features.</b></p>
+<ul>
+  <li><b>Public landing page</b> (<code>/</code>, no login): a live freedom-date calculator with a growth chart.</li>
+  <li><b>Accounts:</b> registration and login with scrypt-hashed passwords; session-based authentication.</li>
+  <li><b>Dashboard</b> (<code>/dashboard</code>, login required): full create/read/update/delete on the user's
+      <b>accounts</b> (cash, savings, investment, retirement, debt) and <b>income sources</b>, plus a profile (age,
+      monthly spending).</li>
+  <li><b>Dynamic client-side features:</b> the projection, freedom date, milestones and SVG chart recompute on every
+      keystroke, including a live preview of the account being typed; search and type filter on the accounts
+      table with a running total; cash flow (income − spending, savings rate); live form validation.</li>
+  <li><b>Honest maths:</b> the monthly rate is <code>(1 + r)<sup>1/12</sup> − 1</code> (true CAGR), not <code>r / 12</code>.
+      Reference check: $500/month for 40 years at 7% = $1,235,771.</li>
+</ul>
+
+<h2>2. Architecture</h2>
+<svg viewBox="0 0 720 250" width="100%" role="img" aria-label="Architecture diagram">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#4b5563"/></marker></defs>
+  <rect x="8" y="10" width="215" height="230" rx="8" fill="#f1f8f5" stroke="#0b7a5a"/>
+  <text x="115" y="32" text-anchor="middle" font-weight="700" font-size="13">Browser</text>
+  <text x="20" y="56" font-size="10.5">pages/*.html (no user data)</text>
+  <text x="20" y="76" font-size="10.5">static/css/style.css</text>
+  <text x="20" y="96" font-size="10.5">static/js/</text>
+  <text x="32" y="114" font-size="10">projection.js  all the maths</text>
+  <text x="32" y="130" font-size="10">chart.js  SVG chart</text>
+  <text x="32" y="146" font-size="10">dashboard.js  CRUD + live preview</text>
+  <text x="32" y="162" font-size="10">landing.js, auth.js, common.js</text>
+  <text x="20" y="190" font-size="10" fill="#555">User text is inserted with</text>
+  <text x="20" y="204" font-size="10" fill="#555">textContent only.</text>
+
+  <rect x="270" y="10" width="270" height="230" rx="8" fill="#f6f7fb" stroke="#4b5563"/>
+  <text x="405" y="32" text-anchor="middle" font-weight="700" font-size="13">Flask server (app.py)</text>
+  <text x="282" y="56" font-size="10.5">before_request: CSRF check on API writes</text>
+  <text x="282" y="76" font-size="10.5">page routes: send HTML files</text>
+  <text x="282" y="96" font-size="10.5">/api/... routes (JSON):</text>
+  <text x="294" y="114" font-size="10">1. login check (signed session +</text>
+  <text x="306" y="128" font-size="10">session version)</text>
+  <text x="294" y="144" font-size="10">2. validation.py on every body</text>
+  <text x="294" y="160" font-size="10">3. filter by session user_id</text>
+  <text x="294" y="176" font-size="10">4. storage.py (lock + atomic write)</text>
+  <text x="282" y="200" font-size="10.5">after_request: CSP + security headers</text>
+  <text x="282" y="220" font-size="10.5">error handlers: never a stack trace</text>
+
+  <rect x="585" y="60" width="127" height="130" rx="8" fill="#fff8ea" stroke="#b7791f"/>
+  <text x="648" y="82" text-anchor="middle" font-weight="700" font-size="13">data/</text>
+  <text x="598" y="108" font-size="10.5">users.json</text>
+  <text x="598" y="130" font-size="10.5">accounts.json</text>
+  <text x="598" y="152" font-size="10.5">incomes.json</text>
+  <text x="598" y="176" font-size="9.5" fill="#555">git-ignored</text>
+
+  <line x1="223" y1="70" x2="268" y2="70" stroke="#4b5563" marker-end="url(#a)"/>
+  <text x="246" y="64" text-anchor="middle" font-size="9">GET page</text>
+  <line x1="223" y1="125" x2="268" y2="125" stroke="#4b5563" marker-end="url(#a)"/>
+  <text x="246" y="119" text-anchor="middle" font-size="9">fetch JSON</text>
+  <line x1="268" y1="145" x2="225" y2="145" stroke="#4b5563" marker-end="url(#a)"/>
+  <text x="246" y="158" text-anchor="middle" font-size="9">JSON</text>
+  <line x1="540" y1="125" x2="583" y2="125" stroke="#4b5563" marker-end="url(#a)"/>
+  <text x="561" y="118" text-anchor="middle" font-size="9">read/write</text>
+</svg>
+<p><b>Front end.</b> Semantic HTML pages (header/nav/main/section/form, every input tied to a <code>&lt;label&gt;</code>),
+one responsive stylesheet (tested at 375 px with no horizontal scroll), plain JavaScript with no frameworks. Pages hold
+no user data; the dashboard fetches it from the API after loading. The projection runs in the browser so it updates
+on every keystroke without a server round trip; the server only stores the inputs.</p>
+<p><b>Back end.</b> <code>app.py</code> holds the routes, the login checks, security headers and error handlers.
+Accounts and income share four generic routes (<code>/api/&lt;accounts|incomes&gt;</code> and
+<code>/api/&lt;accounts|incomes&gt;/&lt;id&gt;</code>); the URL converter only accepts those two words.
+<code>validation.py</code> has one function per form; <code>storage.py</code> reads and writes the JSON files.</p>
+<p><b>Request walk-through</b> (edit an account): <code>dashboard.js</code> sends
+<code>PUT /api/accounts/&lt;id&gt;</code> with a JSON body → <code>reject_cross_site_writes</code> checks it is JSON and
+same-origin → <code>@api_login_required</code> loads the user from the signed cookie → <code>validation.account</code>
+returns only the five allowed fields → <code>storage.update</code> locks <code>accounts.json</code>, the route changes
+the record only if <code>id</code> <i>and</i> <code>user_id</code> match, and the file is replaced atomically →
+200 with the record (without <code>user_id</code>).</p>
+
+<h2>3. Data model</h2>
+<p>One JSON file per collection, each a list of records. Ids are random UUIDs. Money is stored in dollars rounded to
+the cent; percentages as numbers (7 = 7%).</p>
+<pre>// data/users.json
+[{ "id": "uuid", "name": "Sam", "email": "sam@example.com",      // email lowercased, unique
+   "password_hash": "scrypt:32768:8:1$...", "profile": { "age": 27, "monthly_spending": 3200 },
+   "session_version": 0,                                          // raised on logout
+   "created_at": "2026-11-23T15:00:00+00:00" }]
+
+// data/accounts.json        type: cash | savings | investment | retirement | debt
+[{ "id": "uuid", "user_id": "uuid of the owner", "name": "TFSA", "type": "investment",
+   "balance": 18500, "monthly_contribution": 400, "annual_return": 7,
+   "created_at": "...", "updated_at": "..." }]
+
+// data/incomes.json
+[{ "id": "uuid", "user_id": "uuid of the owner", "name": "Salary", "monthly_amount": 4200,
+   "created_at": "...", "updated_at": "..." }]</pre>
+<p><code>user_id</code> is the link that enforces isolation: it is set from the session when a record is created, is
+never accepted from a request, and is never sent to the browser. Cash and debt count at face value and never grow;
+savings, investment and retirement compound. Limits: 100 accounts and 100 income sources per user.</p>
+
+<h2>4. Security self-review</h2>
+<h3>Where untrusted input enters</h3>
+<table>
+<tr><th>Entry point</th><th>What arrives</th><th>Handled by</th></tr>
+<tr><td><code>POST /api/register</code>, <code>/api/login</code></td><td>name, email, password</td><td><code>validation.registration</code> / <code>validation.login</code>; rate limits</td></tr>
+<tr><td><code>PUT /api/profile</code></td><td>age, monthly spending</td><td><code>validation.profile</code></td></tr>
+<tr><td><code>POST/PUT /api/accounts[/id]</code></td><td>name, type, balance, monthly, return</td><td><code>validation.account</code></td></tr>
+<tr><td><code>POST/PUT /api/incomes[/id]</code></td><td>name, monthly amount</td><td><code>validation.income</code></td></tr>
+<tr><td>URL <code>&lt;record_id&gt;</code></td><td>any string</td><td>only compared with stored ids; never a file path</td></tr>
+<tr><td>Session cookie</td><td>user id + session version</td><td>signature checked by Flask (<code>SECRET_KEY</code>); version checked against the user</td></tr>
+<tr><td>Headers</td><td><code>Origin</code>, <code>Content-Type</code>, <code>X-Forwarded-For</code></td><td>CSRF check; forwarded IP trusted only with <code>TRUST_PROXY=1</code></td></tr>
+</table>
+
+<h3>Input validation (server side, on every form)</h3>
+<p>Every API route passes its body through <code>validation.py</code> before using it. Each validator builds a
+<b>new</b> dict containing only the allowed fields, so a request cannot set <code>id</code> or <code>user_id</code>.
+Text is trimmed, length-capped and rejected if it contains control characters. Numbers are accepted only when finite
+and in range, so <code>true</code>, <code>"12abc"</code>, <code>"nan"</code>, infinity and wrong types get a 400 with
+a message per field. A missing, broken or non-object body gets a clean 400 (<code>get_json(silent=True)</code>).
+Bodies over 16 KB get 413. Unexpected errors get a short JSON 500 with no stack trace. The browser repeats the same
+checks for instant feedback, but the server never relies on them.</p>
+
+<h3>Cross-site scripting</h3>
+<p>All user text (names of people, accounts, income sources) is inserted with <code>textContent</code> or
+<code>createElement</code>; the code has no <code>innerHTML</code>, <code>insertAdjacentHTML</code> or
+<code>eval</code>. Tested live: an account named <code>TFSA &lt;script&gt;alert(2)&lt;/script&gt;</code> and a user named
+<code>&lt;img src=x onerror=alert(1)&gt;</code> show as plain text and create no element. As a second layer, the
+Content-Security-Policy header only allows scripts and styles from this site, so injected inline script could not run
+anyway.</p>
+
+<h3>Authorization (per-user access)</h3>
+<p>Every list, update and delete filters on <code>record["user_id"] == user["id"]</code>, where <code>user</code>
+comes from the signed session, never from the request. Someone else's record gets the same 404 as one that does not
+exist, so the API does not even confirm the id is real. The dashboard page itself redirects to <code>/login</code>
+without a session, and every API route returns 401.</p>
+
+<h3>One attack specifically defended against: insecure direct object reference (IDOR)</h3>
+<p>User B logs in and sends <code>PUT</code> or <code>DELETE /api/accounts/&lt;user A's account id&gt;</code>, hoping the
+server only checks the id. The update and delete loops require <b>both</b> <code>record["id"] == record_id</code>
+<b>and</b> <code>record["user_id"] == user["id"]</code>, so B gets 404 and A's record is untouched. Two tests prove it:
+<code>test_user_b_cannot_read_change_or_delete_user_a_accounts</code> and <code>test_user_b_cannot_touch_user_a_income</code>.</p>
+
+<h3>Other measures</h3>
+<ul>
+  <li><b>Passwords:</b> salted scrypt (Werkzeug); minimum 8 characters with a letter and a number; never stored or logged in plain text (tested).</li>
+  <li><b>Login:</b> same message for an unknown email and a wrong password, and the same work: a dummy hash is checked
+      when the email does not exist (measured: 67 ms vs 65 ms). 10 failed attempts per IP per 15 minutes → 429; 10 sign-ups per IP per hour.</li>
+  <li><b>Sessions:</b> HttpOnly, SameSite=Lax, Secure in production, 7-day lifetime, cleared and re-issued on login
+      (no session fixation). Logout raises the user's <code>session_version</code>, so a copied cookie stops working (see log entry 1).</li>
+  <li><b>CSRF:</b> SameSite cookie, API writes must be <code>application/json</code>, and a foreign <code>Origin</code> gets 403.</li>
+  <li><b>Secrets and debug:</b> <code>SECRET_KEY</code> only from the environment (the app refuses to start without it);
+      debug is off unless <code>FLASK_DEBUG=1</code> is set on your own machine.</li>
+  <li><b>Storage:</b> a lock per file around each read-change-write (no lost updates: 20 concurrent creates → 20 saved)
+      and temp-file + <code>os.replace</code> (no half-written files).</li>
+</ul>
+<p><b>Tests:</b> 27 server tests (<code>python -m unittest discover tests</code>) covering auth, CRUD, isolation,
+garbage input, CSRF, headers and rate limits; 14 projection-maths tests in <code>tests/projection.test.html</code>.</p>
+
+<h2>5. AI collaboration log</h2>
+<p class="note">How this was recorded: the conversations from the November build were not saved, so instead of
+rebuilding old prompts from memory, the final review (Dec 1) was done with an assistant on the record. Entry 1 is a
+bug the assistant found in my shipped code. For entries 2–5, I gave a fresh Claude session with no access to this
+project the prompt in <code>docs/ai-log/prompt.txt</code> and judged its first versions against my code. Its reply is
+saved verbatim in <code>docs/ai-log/draft-answer.md</code>, and <code>docs/ai-log/check_drafts.py</code> reproduces
+every claim below.</p>
+
+<div class="log">
+<h3>1. Logout did not really log you out (bug in my shipped code)</h3>
+<p><span class="lbl">Prompt:</span> “get this submission ready for me” (with the assignment PDF attached). As part of
+that, the assistant reviewed <code>app.py</code>, <code>validation.py</code>, <code>storage.py</code> and the front end.</p>
+<p><span class="lbl">What it produced:</span> No problems in validation, storage or XSS handling, but it pointed out that Flask's session is a signed cookie stored in the
+browser, so <code>session.clear()</code> in <code>/api/logout</code> only empties that browser's copy. A copy taken
+before logout (shared computer, stolen laptop) stays valid for the full 7 days. My own ARCHITECTURE.md had listed this
+as a known limitation.</p>
+<p><span class="lbl">What I changed and why:</span> First I wrote <code>test_logout_kills_a_copied_session_cookie</code>
+(copy the cookie, log out, reuse the copy). It <span class="bad">failed with 200</span>, which proved the bug. The fix: each user
+has a <code>session_version</code>; the cookie carries the version it was issued with; logout raises it; and
+<code>current_user()</code> rejects a cookie whose version does not match. The test now <span class="ok">passes (401)</span>.
+Trade-off I accepted: logout ends the session on every device.</p>
+</div>
+
+<div class="log">
+<h3>2. Login route: a secret in the code and an email-enumeration leak</h3>
+<p><span class="lbl">Prompt:</span> “A Flask route POST /api/login that … checks it against the users in data/users.json
+… and logs the user in with Flask's session. Also a POST /api/logout route.”</p>
+<p><span class="lbl">What it produced:</span> A working login using <code>check_password_hash</code> and
+<code>session.clear()</code> (good), but with <code>app.secret_key = "change-me"</code> in the source, and
+<code>if not user or not check_password_hash(...)</code>: when the email does not exist, no hash is checked at all.
+Measured: <span class="bad">~66 ms for a known email vs ~0 ms for an unknown one</span>, so response time tells an
+attacker which emails have accounts even though the message is the same. No rate limit, and the same logout bug as entry 1.</p>
+<p><span class="lbl">What I kept instead:</span> <code>SECRET_KEY</code> comes only from the environment (a key in the
+repo would let anyone forge a login cookie for any user, and the course forbids secrets in code). The login always
+checks a hash, against <code>DUMMY_HASH</code> when the email is unknown (<span class="ok">67 ms vs 65 ms</span>), plus
+the failed-login rate limit.</p>
+</div>
+
+<div class="log">
+<h3>3. Update route: isolation right, validation wrong</h3>
+<p><span class="lbl">Prompt:</span> “Flask routes PUT and DELETE /api/accounts/&lt;account_id&gt; that update or delete an
+account record … for the logged-in user.”</p>
+<p><span class="lbl">What it produced:</span> It did filter on both <code>id</code> and <code>user_id</code>, so IDOR was
+handled, and I checked that rather than assuming it. But it validated with a bare <code>float(data["balance"])</code>:
+<code>"nan"</code> and <code>"inf"</code> pass, and Python writes them to the file as <code>NaN</code>, which is
+<span class="bad">not valid JSON: the browser's <code>JSON.parse</code> throws a SyntaxError</span>, so one bad request
+would break that user's dashboard. Negative balances were allowed, and <code>str(data["name"])</code> turned a JSON
+object into text instead of rejecting it.</p>
+<p><span class="lbl">What I kept instead:</span> <code>validation._number</code> rejects booleans, non-numbers, NaN and
+infinity (<code>math.isfinite</code>) and enforces a range per field; <code>_text</code> requires a real string. Tested:
+<code>"nan"</code> balance → <span class="ok">400 “Enter a number.”</span></p>
+</div>
+
+<div class="log">
+<h3>4. Saving JSON: atomic, but still loses data</h3>
+<p><span class="lbl">Prompt:</span> “A Python helper save_records(name, records) that saves a list of dicts to
+data/&lt;name&gt;.json, used by several Flask routes.”</p>
+<p><span class="lbl">What it produced:</span> A good atomic write (temp file + <code>os.replace</code>) and a file-name
+check. Incomplete: routes load the list, change it, then save it, with nothing stopping two requests from doing that at
+the same time. Flask serves requests on several threads, so the second save erases the first. Reproduced:
+<span class="bad">two creates at once → 1 record saved</span>. Also, the relative <code>data/</code> path depends on the
+folder the server was started from, which differs on a host like PythonAnywhere.</p>
+<p><span class="lbl">What I kept instead:</span> <code>storage.update()</code> holds a per-file lock around the whole
+read-change-write and uses a path built from the app folder (or <code>DATA_DIR</code>).
+<span class="ok">20 concurrent creates → 20 saved.</span> The lock only works within one process; that limit is listed in section 6.</p>
+</div>
+
+<div class="log">
+<h3>5. The projection maths: it was right, and I checked instead of trusting</h3>
+<p><span class="lbl">Prompt:</span> “A JavaScript function futureValue(balance, monthly, annualReturnPercent, years) that
+projects an investment month by month with a monthly deposit and a yearly return (e.g. 7%).”</p>
+<p><span class="lbl">What it produced:</span> The correct true-CAGR monthly rate, <code>(1 + r)^(1/12) − 1</code>, and the
+comment “futureValue(0, 500, 7, 40) → about 1,235,771”. The common mistake is <code>r / 12</code>, which gives
+<b>$1,312,407</b> for the same inputs: a 7% rate that silently compounds to about 7.23%.</p>
+<p><span class="lbl">What I did:</span> I ran it rather than accepting the comment: <span class="ok">1,235,771</span>, matching
+my own <code>projection.js</code> and the reference value in <code>tests/projection.test.html</code>. No change needed. The
+lesson I took: an assistant's claim about its own output is a hypothesis until a test confirms it.</p>
+</div>
+
+<h2>6. Limitations and future work</h2>
+<ul>
+  <li><b>One server process.</b> The file locks work across threads, not processes; scaling out would need a real database.</li>
+  <li><b>Rate limits live in memory</b> and reset when the server restarts.</li>
+  <li><b>Logout ends every session</b> for that user (the cost of the session-version fix); per-device sessions would need a server-side session list.</li>
+  <li><b>No password reset or account deletion</b> yet; both need email and a careful delete of the user's records.</li>
+  <li><b>Projections are estimates:</b> fixed returns, no inflation, taxes or fees (the page says so).</li>
+  <li><b>Future work from the proposal:</b> the AI coaching layer (insights, weekly recap, questions about your numbers,
+      with the system prompt owned server-side), bank sync, and a daily net-worth history.</li>
+</ul>
+
+<h2>7. How to run</h2>
+<pre>git clone &lt;repository URL&gt; &amp;&amp; cd wealthio-soen287
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+python app.py                                          # then open http://localhost:5000
+python -m unittest discover tests                      # 27 server tests</pre>
+<p>Requires Python 3.10+. The app refuses to start without <code>SECRET_KEY</code>. Data is written to
+<code>data/</code> (git-ignored). Deployment steps for PythonAnywhere are in <code>DEPLOY.md</code>.</p>
+
+</body>
+</html>
