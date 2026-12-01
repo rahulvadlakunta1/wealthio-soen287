@@ -1,0 +1,11 @@
+I'm building a small Flask web app for a class (Python 3, Flask, data stored in JSON files, no database). Please write code for each of these 5 requests. Just answer with the code for each one (short, the way you'd normally write it), labelled 1-5.
+
+1. A Flask route POST /api/login that reads {"email", "password"} JSON, checks it against the users in data/users.json (each user has id, email, password_hash), and logs the user in with Flask's session. Also a POST /api/logout route.
+
+2. Flask routes PUT /api/accounts/<account_id> and DELETE /api/accounts/<account_id> that update or delete an account record (fields: id, user_id, name, balance) in data/accounts.json for the logged-in user. Assume session["user_id"] holds the logged-in user.
+
+3. A JavaScript function futureValue(balance, monthly, annualReturnPercent, years) that projects an investment month by month with a monthly deposit and a yearly return (e.g. 7%).
+
+4. JavaScript that fetches /api/accounts (returns {"items": [{"name": ..., "balance": ...}]}) and shows each account as a list item "name: $balance" inside <ul id="accounts">.
+
+5. A Python helper save_records(name, records) that saves a list of dicts to data/<name>.json, used by several Flask routes.
