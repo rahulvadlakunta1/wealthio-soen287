@@ -185,9 +185,27 @@ def current_user():
         return None  # no cookie, or logged out
     for user in storage.read_all(data_dir(), "users"):
         if user["id"] == user_id:
+            # The cookie also carries the session version it was issued with.
+            # Logging out raises the user's version, so every older copy of
+            # the cookie (another device, a stolen copy) stops working here.
+            if session.get("sv") != user.get("session_version", 0):
+                session.clear()
+                return None
             return user
     session.clear()  # cookie points at a user that no longer exists
     return None
+
+
+def start_session(user):
+    """Log this user in: a fresh cookie with their id and session version.
+
+    clear() first so nothing from an older session carries over (this also
+    stops session fixation); permanent = keep it for PERMANENT_SESSION_LIFETIME.
+    """
+    session.clear()
+    session["user_id"] = user["id"]
+    session["sv"] = user.get("session_version", 0)
+    session.permanent = True
 
 
 def api_login_required(view):
@@ -289,6 +307,7 @@ def register():
         # purpose, so a stolen users.json can't be cracked quickly.
         "password_hash": generate_password_hash(clean["password"]),
         "profile": {"age": None, "monthly_spending": None},  # filled in on the dashboard
+        "session_version": 0,  # raised on logout to invalidate old cookies
         "created_at": now_iso(),
     }
     with storage.update(data_dir(), "users") as users:
@@ -299,11 +318,7 @@ def register():
         users.append(user)
     new_accounts.setdefault(ip, []).append(time.time())  # counts toward the sign-up limit
 
-    # Log the new user straight in. clear() first so nothing from an older
-    # session carries over; permanent = keep it for PERMANENT_SESSION_LIFETIME.
-    session.clear()
-    session["user_id"] = user["id"]
-    session.permanent = True
+    start_session(user)  # log the new user straight in
     return jsonify(user=public_user(user)), 201  # 201 Created
 
 
@@ -333,16 +348,26 @@ def login():
         # Same message for "no such email" and "wrong password".
         return jsonify(error="Email or password is incorrect."), 401
 
-    # Correct password: start a fresh session for this user.
-    session.clear()
-    session["user_id"] = user["id"]
-    session.permanent = True
+    start_session(user)  # correct password: a fresh session for this user
     return jsonify(user=public_user(user))
 
 
 @app.route("/api/logout", methods=["POST"])
 def logout():
-    session.clear()  # empties the cookie, so the next request has no user_id
+    """Log out everywhere.
+
+    The session is a signed cookie stored in the browser, so clearing it here
+    only empties THIS browser's copy. A copy taken earlier would still be
+    valid for 7 days. Raising the user's session_version makes every cookie
+    issued before now fail the check in current_user().
+    """
+    user = current_user()
+    if user is not None:
+        with storage.update(data_dir(), "users") as users:
+            for u in users:
+                if u["id"] == user["id"]:
+                    u["session_version"] = u.get("session_version", 0) + 1
+    session.clear()  # and empty this browser's cookie
     return jsonify(ok=True)
 
 

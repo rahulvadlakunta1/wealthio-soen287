@@ -9,8 +9,9 @@ milestone ($100K, $250K, $500K, $1M), and the age at which your investments coul
 
 SOEN 287 (Web Programming), Fall 2026 course project.
 
-- **Team:** _(your name)_
-- **Live site:** _(add the deployed URL)_
+- **Team:** Rahul Vadlakunta (individual project)
+- **Report:** [`docs/Wealthio-Report.pdf`](docs/Wealthio-Report.pdf)
+- **Demo slides:** [`docs/Wealthio-Demo-Slides.pdf`](docs/Wealthio-Demo-Slides.pdf)
 
 ## Features
 
@@ -24,7 +25,7 @@ SOEN 287 (Web Programming), Fall 2026 course project.
 | Dynamic client-side JavaScript | net worth, freedom date and milestone curve recalculated live while typing; cash flow (income − spending, savings rate); search/filter and running total; live form errors |
 | Server-side validation of every form | `validation.py`, called by every API route |
 | JSON file persistence | `storage.py` → `data/users.json`, `data/accounts.json`, `data/incomes.json` |
-| Session-based authentication | Flask's signed session cookie (HttpOnly, SameSite=Lax) |
+| Session-based authentication | Flask's signed session cookie (HttpOnly, SameSite=Lax) with a per-user session version, so logging out kills every copy of the cookie |
 
 Security extras: CSRF protection on the API, a Content-Security-Policy header, login rate limiting, the same
 error for "no such email" and "wrong password", and no stack traces shown to users.
@@ -67,7 +68,7 @@ Optional environment variables:
 
 ## Run the tests
 
-Server (Python, 26 tests):
+Server (Python, 27 tests):
 
 ```bash
 python -m unittest discover tests
@@ -76,7 +77,7 @@ python -m unittest discover tests
 Projection maths (JavaScript, 14 tests): open `tests/projection.test.html` in a browser. The page runs every
 check on load and shows PASS or FAIL for each.
 
-The server tests cover registration, login and logout, password hashing, the full account and income CRUD, per-user
+The server tests cover registration, login and logout (including a copied cookie being dead after logout), password hashing, the full account and income CRUD, per-user
 isolation (user B can't read, change or delete user A's accounts or income), invalid and garbage input, CSRF checks, security
 headers, and the login and sign-up rate limits. The projection tests cover the true-CAGR monthly rate, the
 $500/month → $1,235,771 reference value, the freedom date and milestones (including "already reached" and
@@ -108,7 +109,7 @@ static/css/       style.css
 static/js/        projection.js (the maths), chart.js, common.js, landing.js, auth.js, dashboard.js
 tests/            test_app.py (server, unittest) + projection.test.html (projection maths, open in a browser)
 DEPLOY.md         step-by-step PythonAnywhere deployment
-docs/             ARCHITECTURE.md: architecture diagram, data model, security self-review
+docs/             ARCHITECTURE.md (diagram, data model, security review), the PDF report and demo slides, DEMO.md
 data/             runtime JSON files (git-ignored)
 ```
 

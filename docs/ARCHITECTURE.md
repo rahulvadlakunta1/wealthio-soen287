@@ -41,6 +41,7 @@ worth forward live as they type.
 [{ "id": "uuid", "name": "Sam", "email": "sam@example.com",
    "password_hash": "scrypt:32768:8:1$...",
    "profile": { "age": 27, "monthly_spending": 3200 },
+   "session_version": 0,
    "created_at": "2026-11-23T15:00:00+00:00" }]
 ```
 
@@ -110,15 +111,17 @@ prove it.
   attempts per IP per 15 minutes, then 429.
 - **Sign-up:** 10 new accounts per IP per hour.
 - **CSRF:** SameSite=Lax cookie, writes must be JSON, and a foreign `Origin` is rejected (403).
-- **Session cookie:** HttpOnly, SameSite=Lax, Secure in production, 7-day lifetime.
+- **Session cookie:** HttpOnly, SameSite=Lax, Secure in production, 7-day lifetime. It carries the user's
+  `session_version`; logout raises that number, so every earlier copy of the cookie is rejected
+  (`test_logout_kills_a_copied_session_cookie`).
 - **Secrets:** `SECRET_KEY` only from the environment; the app refuses to start without it.
 - **No debug in production; no stack traces to users** (error handlers return short messages).
 - **Storage:** a lock per file stops lost updates; temp-file + atomic replace stops half-written files.
 
 ## Limitations and future work
 
-- **Logout can't revoke a stolen cookie.** The session is a signed cookie, so a copied cookie stays valid until it
-  expires (7 days). A server-side session store or a per-user "session version" would fix it.
+- **Logout signs you out on every device.** That is the price of the session-version fix above; per-device
+  sessions would need a server-side session list.
 - **One server process.** The file locks work across threads, not across processes; scaling out would need a real
   database.
 - **Rate limits live in memory** and reset on restart.

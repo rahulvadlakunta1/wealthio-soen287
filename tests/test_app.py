@@ -77,6 +77,16 @@ class AuthTests(WealthioTestCase):
         c.post("/api/logout", json={})
         self.assertEqual(c.get("/api/me").status_code, 401)
 
+    def test_logout_kills_a_copied_session_cookie(self):
+        # Someone copies the session cookie (shared computer, stolen laptop).
+        # After the real user logs out, that copy must stop working too.
+        self.register(self.client)
+        stolen = self.client.get_cookie("session").value
+        self.client.post("/api/logout", json={})
+        thief = self.new_client()
+        thief.set_cookie("session", stolen)
+        self.assertEqual(thief.get("/api/me").status_code, 401)
+
     def test_password_guessing_is_rate_limited(self):
         self.register(self.client)
         c = self.new_client()
