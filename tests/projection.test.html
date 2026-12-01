@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Projection tests</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0b0c0e; color: #f2f3f5; }
+    h1 { font-size: 1.4rem; }
+    li { margin: 4px 0; }
+    .pass { color: #43c489; }
+    .fail { color: #ff7a7a; }
+    code { color: #a3a8b0; }
+  </style>
+</head>
+<body>
+  <h1 id="summary">Running…</h1>
+  <p>Unit tests for <code>static/js/projection.js</code> (the compounding maths).
+     Open this file in a browser; every check runs on load.</p>
+  <ol id="results"></ol>
+
+  <script src="../static/js/projection.js"></script>
+  <script>
+    // A tiny test runner: test(name, fn) runs fn and records pass/fail.
+    const results = [];
+    function test(name, fn) {
+      try { fn(); results.push({ name, ok: true }); }
+      catch (err) { results.push({ name, ok: false, why: err.message }); }
+    }
+    function assert(condition, message) {
+      if (!condition) throw new Error(message || 'assertion failed');
+    }
+    function near(actual, expected, tolerance = 1) {
+      assert(Math.abs(actual - expected) <= tolerance, `expected ~${expected}, got ${actual}`);
+    }
+    const P = Projection;
+    const investing = (balance, monthly, rate = 7) =>
+      [{ type: 'investment', balance, monthly_contribution: monthly, annual_return: rate }];
+
+    test('monthly rate is the 12th root of the yearly rate, not yearly / 12', () => {
+      const r = P.monthlyRate(7);
+      near(Math.pow(1 + r, 12), 1.07, 1e-12);   // 12 months of r = exactly 7% a year
+      assert(r < 0.07 / 12, '7%/12 would overstate the return');
+    });
+
+    test('$500/month for 40 years at 7% is about $1,235,771', () => {
+      near(P.futureValue(0, 500, 7, 480), 1235771);
+    });
+
+    test('a 0% return is balance + deposits (no divide by zero)', () => {
+      assert(P.futureValue(1000, 100, 0, 12) === 2200);
+    });
+
+    test('a negative return shrinks the balance', () => {
+      assert(P.futureValue(1000, 0, -10, 12) < 1000);
+    });
+
+    test('cash and debt count at face value and never grow', () => {
+      const accounts = [
+        { type: 'cash', balance: 5000, monthly_contribution: 999, annual_return: 50 },
+        { type: 'debt', balance: 2000, monthly_contribution: 0, annual_return: 0 },
+      ];
+      const later = P.snapshot(accounts, 120);
+      assert(later.netWorth === 3000, `net worth ${later.netWorth}`);
+      assert(later.invested === 0, `invested ${later.invested}`);
+    });
+
+    test('freedom number is 25 x a year of spending', () => {
+      assert(P.freedomNumber(4000) === 1200000);
+    });
+
+    test('freedom date is the FIRST month invested reaches the target', () => {
+      const accounts = investing(0, 500);
+      const m = P.monthsToFreedom(accounts, 4000);   // target $1.2M
+      assert(P.snapshot(accounts, m).invested >= 1200000, 'not reached at m');
+      assert(P.snapshot(accounts, m - 1).invested < 1200000, 'already reached at m-1');
+    });
+
+    test('already past the target means freedom today (month 0)', () => {
+      assert(P.monthsToFreedom(investing(2000000, 0), 4000) === 0);
+    });
+
+    test('cash does not count toward freedom (unreachable -> null)', () => {
+      const allCash = [{ type: 'cash', balance: 10000000, monthly_contribution: 0, annual_return: 0 }];
+      assert(P.monthsToFreedom(allCash, 1000) === null);
+    });
+
+    test('no spending entered means no freedom date, not "free today"', () => {
+      assert(P.monthsToFreedom(investing(5000, 100), 0) === null);
+    });
+
+    test('unknown account types are ignored instead of crashing', () => {
+      const s = P.snapshot([{ type: 'crypto', balance: 5 }], 12);
+      assert(s.netWorth === 0 && s.invested === 0);
+    });
+
+    test('milestones: first month net worth reaches $100K / $250K / $500K / $1M', () => {
+      const accounts = investing(0, 500);
+      for (const m of P.milestones(accounts)) {
+        assert(m.months !== null, `${m.amount} never reached`);
+        assert(P.snapshot(accounts, m.months).netWorth >= m.amount, `${m.amount} not reached at its month`);
+        assert(P.snapshot(accounts, m.months - 1).netWorth < m.amount, `${m.amount} reached a month earlier`);
+      }
+    });
+
+    test('milestones already passed are month 0; unreachable ones are null', () => {
+      const ms = P.milestones([{ type: 'cash', balance: 300000, monthly_contribution: 0, annual_return: 0 }]);
+      assert(ms[0].months === 0 && ms[1].months === 0, '$100K and $250K already reached');
+      assert(ms[2].months === null && ms[3].months === null, 'cash never grows to $500K');
+    });
+
+    test('yearly series has one point per year, starting today', () => {
+      const accounts = investing(1000, 100);
+      const pts = P.yearlySeries(accounts, 10);
+      assert(pts.length === 11, `length ${pts.length}`);
+      assert(pts[0].netWorth === P.snapshot(accounts, 0).netWorth, 'year 0 is not today');
+    });
+
+    // ---- show the results
+    const list = document.getElementById('results');
+    for (const r of results) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'pass' : 'fail';
+      li.textContent = (r.ok ? 'PASS  ' : 'FAIL  ') + r.name + (r.ok ? '' : ' — ' + r.why);
+      list.appendChild(li);
+    }
+    const failed = results.filter((r) => !r.ok).length;
+    const summary = failed ? `FAIL: ${failed} of ${results.length} failed` : `PASS: all ${results.length} tests passed`;
+    document.getElementById('summary').textContent = summary;
+    document.getElementById('summary').className = failed ? 'fail' : 'pass';
+    document.title = summary;
+  </script>
+</body>
+</html>
