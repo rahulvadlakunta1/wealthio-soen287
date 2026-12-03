@@ -206,8 +206,8 @@ every claim below.</p>
 
 <div class="log">
 <h3>1. Logout did not really log you out (bug in my shipped code)</h3>
-<p><span class="lbl">Prompt:</span> “get this submission ready for me” (with the assignment PDF attached). As part of
-that, the assistant reviewed <code>app.py</code>, <code>validation.py</code>, <code>storage.py</code> and the front end.</p>
+<p><span class="lbl">Prompt:</span> “review my code and check if there is any bugs or mistakes I may have missed”.
+The assistant reviewed <code>app.py</code>, <code>validation.py</code>, <code>storage.py</code> and the front end.</p>
 <p><span class="lbl">What it produced:</span> No problems in validation, storage or XSS handling, but it pointed out that Flask's session is a signed cookie stored in the
 browser, so <code>session.clear()</code> in <code>/api/logout</code> only empties that browser's copy. A copy taken
 before logout (shared computer, stolen laptop) stays valid for the full 7 days. My own ARCHITECTURE.md had listed this
