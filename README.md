@@ -112,7 +112,7 @@ static/css/       style.css
 static/js/        projection.js (the maths), chart.js, common.js, landing.js, auth.js, dashboard.js
 tests/            test_app.py (server, unittest) + projection.test.html (projection maths, open in a browser)
 DEPLOY.md         step-by-step PythonAnywhere deployment
-docs/             ARCHITECTURE.md (diagram, data model, security review), the PDF report and demo slides, DEMO.md
+docs/             ARCHITECTURE.md (diagram, data model, security review), the PDF report and demo slides
 data/             runtime JSON files (git-ignored)
 ```
 
