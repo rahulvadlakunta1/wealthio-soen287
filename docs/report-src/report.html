@@ -199,7 +199,7 @@ garbage input, CSRF, headers and rate limits; 14 projection-maths tests in <code
 <h2>5. AI collaboration log</h2>
 <p class="note">How this was recorded: the conversations from the November build were not saved, so instead of
 rebuilding old prompts from memory, the final review (Dec 1) was done with an assistant on the record. Entry 1 is a
-bug the assistant found in my shipped code. For entries 2–5, I gave a fresh Claude session with no access to this
+bug the assistant found in my shipped code. For entries 2 and 3, I gave a fresh Claude session with no access to this
 project the prompt in <code>docs/ai-log/prompt.txt</code> and judged its first versions against my code. Its reply is
 saved verbatim in <code>docs/ai-log/draft-answer.md</code>, and <code>docs/ai-log/check_drafts.py</code> reproduces
 every claim below.</p>
@@ -235,36 +235,7 @@ the failed-login rate limit.</p>
 </div>
 
 <div class="log">
-<h3>3. Update route: isolation right, validation wrong</h3>
-<p><span class="lbl">Prompt:</span> “Flask routes PUT and DELETE /api/accounts/&lt;account_id&gt; that update or delete an
-account record … for the logged-in user.”</p>
-<p><span class="lbl">What it produced:</span> It did filter on both <code>id</code> and <code>user_id</code>, so IDOR was
-handled, and I checked that rather than assuming it. But it validated with a bare <code>float(data["balance"])</code>:
-<code>"nan"</code> and <code>"inf"</code> pass, and Python writes them to the file as <code>NaN</code>, which is
-<span class="bad">not valid JSON: the browser's <code>JSON.parse</code> throws a SyntaxError</span>, so one bad request
-would break that user's dashboard. Negative balances were allowed, and <code>str(data["name"])</code> turned a JSON
-object into text instead of rejecting it.</p>
-<p><span class="lbl">What I kept instead:</span> <code>validation._number</code> rejects booleans, non-numbers, NaN and
-infinity (<code>math.isfinite</code>) and enforces a range per field; <code>_text</code> requires a real string. Tested:
-<code>"nan"</code> balance → <span class="ok">400 “Enter a number.”</span></p>
-</div>
-
-<div class="log">
-<h3>4. Saving JSON: atomic, but still loses data</h3>
-<p><span class="lbl">Prompt:</span> “A Python helper save_records(name, records) that saves a list of dicts to
-data/&lt;name&gt;.json, used by several Flask routes.”</p>
-<p><span class="lbl">What it produced:</span> A good atomic write (temp file + <code>os.replace</code>) and a file-name
-check. Incomplete: routes load the list, change it, then save it, with nothing stopping two requests from doing that at
-the same time. Flask serves requests on several threads, so the second save erases the first. Reproduced:
-<span class="bad">two creates at once → 1 record saved</span>. Also, the relative <code>data/</code> path depends on the
-folder the server was started from, which differs on a host like PythonAnywhere.</p>
-<p><span class="lbl">What I kept instead:</span> <code>storage.update()</code> holds a per-file lock around the whole
-read-change-write and uses a path built from the app folder (or <code>DATA_DIR</code>).
-<span class="ok">20 concurrent creates → 20 saved.</span> The lock only works within one process; that limit is listed in section 6.</p>
-</div>
-
-<div class="log">
-<h3>5. The projection maths: it was right, and I checked instead of trusting</h3>
+<h3>3. The projection maths: it was right, and I checked instead of trusting</h3>
 <p><span class="lbl">Prompt:</span> “A JavaScript function futureValue(balance, monthly, annualReturnPercent, years) that
 projects an investment month by month with a monthly deposit and a yearly return (e.g. 7%).”</p>
 <p><span class="lbl">What it produced:</span> The correct true-CAGR monthly rate, <code>(1 + r)^(1/12) − 1</code>, and the

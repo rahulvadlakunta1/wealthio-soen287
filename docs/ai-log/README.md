@@ -1,6 +1,6 @@
 # AI collaboration log: raw evidence
 
-The report's AI collaboration log (section 6) is based on these files.
+The report's AI collaboration log (section 5) is based on these files.
 
 - `prompt.txt`: the exact prompt given to a fresh Claude (Sonnet) session on 2026-12-01 during the final
   review. It had no access to this project, so its answers are an honest "first version".
