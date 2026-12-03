@@ -258,13 +258,13 @@ lesson I took: an assistant's claim about its own output is a hypothesis until a
 </ul>
 
 <h2>7. How to run</h2>
-<pre>git clone &lt;repository URL&gt; &amp;&amp; cd wealthio-soen287
+<pre>git clone https://github.com/rahulvadlakunta1/wealthio-soen287.git &amp;&amp; cd wealthio-soen287
 python3 -m venv .venv &amp;&amp; source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
 python app.py                                          # then open http://localhost:5000
 python -m unittest discover tests                      # 27 server tests</pre>
-<p>Requires Python 3.10+. The app refuses to start without <code>SECRET_KEY</code>. Data is written to
+<p>Requires Python 3.10+. The app refuses to start without <code>SECRET_KEY</code>. On a Mac, port 5000 is usually taken by AirPlay Receiver: run <code>PORT=5001 python app.py</code> and open <code>http://localhost:5001</code>. Data is written to
 <code>data/</code> (git-ignored). Deployment steps for PythonAnywhere are in <code>DEPLOY.md</code>.</p>
 
 </body>

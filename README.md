@@ -42,8 +42,8 @@ error for "no such email" and "wrong password", and no stack traces shown to use
 You need Python 3.10 or newer.
 
 ```bash
-git clone <this repository's URL>
-cd wealthio-mvp
+git clone https://github.com/rahulvadlakunta1/wealthio-soen287.git
+cd wealthio-soen287
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -56,6 +56,9 @@ python app.py
 ```
 
 Open http://localhost:5000. The app refuses to start without `SECRET_KEY`.
+
+**On a Mac**, port 5000 is usually taken by AirPlay Receiver (the page shows "403 Forbidden").
+Start the app on another port instead: `PORT=5001 python app.py`, then open http://localhost:5001.
 
 Optional environment variables:
 
