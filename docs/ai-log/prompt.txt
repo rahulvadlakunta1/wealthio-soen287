@@ -1,4 +1,3 @@
-I'm building a small Flask web app for a class (Python 3, Flask, data stored in JSON files, no database). Please write code for each of these 5 requests. Just answer with the code for each one (short, the way you'd normally write it), labelled 1-5.
 
 1. A Flask route POST /api/login that reads {"email", "password"} JSON, checks it against the users in data/users.json (each user has id, email, password_hash), and logs the user in with Flask's session. Also a POST /api/logout route.
 
